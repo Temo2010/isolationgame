@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ISOLATION</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+        body {
+            background: #111;
+            overflow: hidden;
+            font-family: Arial, sans-serif;
+        }
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            display: none;
+        }
+        #homeScreen {
+            position: absolute;
+            width: 100vw;
+            height: 100vh;
+            background: black;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            text-align: center;
+        }
+        #homeScreen h1 {
+            font-size: 50px;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+        #playButton {
+            background: white;
+            color: black;
+            font-size: 20px;
+            padding: 10px 30px;
+            border: none;
+            cursor: pointer;
+            border-radius: 5px;
+            transition: 0.2s;
+        }
+        #playButton:hover {
+            background: gray;
+        }
+      
+      a{
+         background: white;
+            color: black;
+            font-size: 20px;
+            padding: 10px 30px;
+            border: none;
+            cursor: pointer;
+            border-radius: 5px;
+            transition: 0.2s;
+        text-decoration:none;
+        
+      }
+      
+       a:hover{
+         background: gray;
+            color: white;
+            font-size: 20px;
+            padding: 10px 30px;
+            border: none;
+            cursor: pointer;
+            border-radius: 5px;
+            transition: 0.2s;
+        text-decoration:none;
+        
+      }
+    </style>
+</head>
+<body>
+
+    <div id="homeScreen">
+        <h1>ISOLATION</h1>
+        <button id="playButton">PLAY</button><br>
+      <a href="https://www.instagram.com/temo.exe_/?__pwa=1#">Made by Motaem</a>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <script>
+        const homeScreen = document.getElementById("homeScreen");
+        const playButton = document.getElementById("playButton");
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+
+        playButton.addEventListener("click", () => {
+            homeScreen.style.display = "none";
+            canvas.style.display = "block";
+            startGame();
+        });
+
+        function startGame() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            let player = {
+                x: 0,
+                y: 0,
+                size: 20,
+                color: "gold",
+                speed: 2.5,
+                velocityX: 0,
+                velocityY: 0,
+                friction: 0.7,
+                glowSize: 40,
+                glowIncreasing: true
+            };
+
+            let npcs = [];
+            const npcSpawnDistance = 600;
+            const npcCount = 330;
+            const npcAvoidDistance = 120;
+
+            function spawnNPCs() {
+                let minDistance = 350;
+                let hasCloseNPC = npcs.some(npc => {
+                    let dx = npc.x - player.x;
+                    let dy = npc.y - player.y;
+                    return Math.sqrt(dx * dx + dy * dy) < minDistance;
+                });
+
+                if (!hasCloseNPC) {
+                    for (let i = 0; i < npcCount; i++) {
+                        let angle = Math.random() * Math.PI * 2;
+                        let distance = Math.random() * npcSpawnDistance + 100;
+                        npcs.push({
+                            x: player.x + Math.cos(angle) * distance,
+                            y: player.y + Math.sin(angle) * distance,
+                            size: 15,
+                            color: "gray",
+                            speed: 1.5
+                        });
+                    }
+                }
+            }
+
+            let keys = {};
+            window.addEventListener("keydown", (e) => keys[e.key] = true);
+            window.addEventListener("keyup", (e) => keys[e.key] = false);
+
+            function movePlayer() {
+                let moveX = 0, moveY = 0;
+
+                if (keys["ArrowUp"] || keys["w"]) moveY = -player.speed;
+                if (keys["ArrowDown"] || keys["s"]) moveY = player.speed;
+                if (keys["ArrowLeft"] || keys["a"]) moveX = -player.speed;
+                if (keys["ArrowRight"] || keys["d"]) moveX = player.speed;
+
+                player.velocityX += (moveX - player.velocityX) * player.friction;
+                player.velocityY += (moveY - player.velocityY) * player.friction;
+
+                player.x += player.velocityX;
+                player.y += player.velocityY;
+
+                spawnNPCs();
+            }
+
+            function moveNPCs() {
+                npcs.forEach(npc => {
+                    let dx = npc.x - player.x;
+                    let dy = npc.y - player.y;
+                    let distance = Math.sqrt(dx * dx + dy * dy);
+
+                    if (distance < npcAvoidDistance) {
+                        npc.x += (dx / distance) * npc.speed * 3;
+                        npc.y += (dy / distance) * npc.speed * 3;
+                    } else {
+                        npc.x += Math.random() * 2 - 1;
+                        npc.y += Math.random() * 2 - 1;
+                    }
+                });
+            }
+
+            function drawPlayer() {
+                let screenX = canvas.width / 2;
+                let screenY = canvas.height / 2;
+
+                // Heartbeat glow effect
+                ctx.shadowBlur = player.glowSize;
+                ctx.shadowColor = "gold";
+
+                ctx.fillStyle = player.color;
+                ctx.fillRect(screenX - player.size / 2, screenY - player.size / 2, player.size, player.size);
+                
+                ctx.shadowBlur = 0; // Reset glow
+
+                // Pulse effect
+                if (player.glowIncreasing) {
+                    player.glowSize += 1;
+                    if (player.glowSize > 60) player.glowIncreasing = false;
+                } else {
+                    player.glowSize -= 1;
+                    if (player.glowSize < 30) player.glowIncreasing = true;
+                }
+            }
+
+            function drawNPCs() {
+                npcs.forEach(npc => {
+                    let screenX = npc.x - player.x + canvas.width / 2;
+                    let screenY = npc.y - player.y + canvas.height / 2;
+                    ctx.fillStyle = npc.color;
+                    ctx.fillRect(screenX - npc.size / 2, screenY - npc.size / 2, npc.size, npc.size);
+                });
+            }
+
+            function drawFog() {
+                let gradient = ctx.createRadialGradient(canvas.width / 2, canvas.height / 2, 50, canvas.width / 2, canvas.height / 2, 300);
+                gradient.addColorStop(0, "rgba(0, 0, 0, 0)");
+                gradient.addColorStop(1, "rgba(0, 0, 0, 0.9)");
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+
+            function gameLoop() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                movePlayer();
+                moveNPCs();
+                drawNPCs();
+                drawPlayer();
+                drawFog();
+                requestAnimationFrame(gameLoop);
+            }
+
+            gameLoop();
+        }
+    </script>
+</body>
+</html>
